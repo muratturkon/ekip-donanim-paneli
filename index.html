@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Ekip Donanım Kartı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --kirmizi:#c62828;
+  --mavi:#1565c0;
+}
+
+body {
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#f2f4f7;
+  display:flex;
+  justify-content:center;
+  padding:15px;
+}
+
+.kart {
+  background:#fff;
+  border-radius:14px;
+  width:100%;
+  max-width:480px;  /* tüm ekranlarda taşmayı önler */
+  box-shadow:0 6px 18px rgba(0,0,0,.12);
+  overflow:hidden;
+}
+
+
+.kart-baslik {
+  background:linear-gradient(135deg,var(--kirmizi),var(--mavi));
+  color:#fff;
+  text-align:center;
+  font-weight:bold;
+  font-size:20px;
+  padding:16px;
+}
+
+.kart-icerik {
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+#ekipInput {
+  width:100%;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #ccc;
+  font-size:16px;
+  box-sizing: border-box; /* önemli: padding ve border dahil */
+}
+
+
+#donanimAlan {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.donanim-row {
+  display:grid;
+  grid-template-columns:24px 1fr 120px;
+  align-items:center;
+  gap:10px;
+  background:#f8f9fb;
+  border-radius:10px;
+  padding:10px;
+}
+
+.only-check { grid-template-columns:24px 1fr; }
+
+.seri-input {
+  padding:7px;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+
+.disabled { opacity:.5; pointer-events:none; }
+
+#kaydetBtn {
+  margin-top:10px;
+  padding:12px;
+  font-weight:bold;
+  border:none;
+  border-radius:10px;
+  color:#fff;
+  font-size:16px;
+  cursor:pointer;
+  background:linear-gradient(135deg,var(--kirmizi),var(--mavi));
+  width:100%;
+}
+
+/* ONAY */
+#onayEkran {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.6);
+  z-index:9999;
+  justify-content:center;
+  align-items:center;
+}
+
+#onayEkran .kutucuk {
+  width:150px;
+  height:150px;
+  border-radius:50%;
+  background:#2e7d32;
+  color:#fff;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  font-size:18px;
+}
+
+#onayEkran .kutucuk div:first-child {
+  font-size:70px;
+}
+</style>
+</head>
+<body>
+
+<div class="kart">
+  <div class="kart-baslik">Ekip Donanım Bildirimi</div>
+  <div class="kart-icerik">
+
+    <input id="ekipInput" placeholder="Ekip kodu (örn:85177)">
+
+    <div id="donanimAlan" class="disabled">
+
+      <div class="donanim-row only-check">
+        <input type="checkbox" data-key="Defter">
+        <span>Defter</span>
+      </div>
+
+      <div class="donanim-row">
+        <input type="checkbox" data-key="MP5">
+        <span>MP5</span>
+        <input class="seri-input" data-serial="MP5" placeholder="Seri No" disabled>
+      </div>
+
+      <div class="donanim-row">
+        <input type="checkbox" data-key="PDA">
+        <span>PDA</span>
+        <input class="seri-input" data-serial="PDA" placeholder="Seri No" disabled>
+      </div>
+
+      <div class="donanim-row">
+        <input type="checkbox" data-key="IpCep">
+        <span>IP Cep</span>
+        <input class="seri-input" data-serial="IpCep" placeholder="Seri No" disabled>
+      </div>
+
+      <div class="donanim-row">
+        <input type="checkbox" data-key="ElTelsizi">
+        <span>El Telsizi</span>
+        <input class="seri-input" data-serial="ElTelsizi" placeholder="Seri No" disabled>
+      </div>
+
+      <div class="donanim-row only-check">
+        <input type="checkbox" data-key="AracTelsizi">
+        <span>Araç Telsizi</span>
+      </div>
+
+      <div class="donanim-row only-check">
+        <input type="checkbox" data-key="YakaKamerasi">
+        <span>Yaka Kamerası</span>
+      </div>
+
+    </div>
+
+    <button id="kaydetBtn">KAYDET</button>
+
+  </div>
+</div>
+
+<div id="onayEkran">
+  <div class="kutucuk">
+    <div>👍</div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+/* 🔹 Firebase Config */
+const firebaseConfig = {
+  apiKey: "AIzaSyCO_T8tpzN3YIuPxptuT_E1MdQJigvMpqI",
+  authDomain: "ekip-donanim.firebaseapp.com",
+  databaseURL: "https://ekip-donanim-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ekip-donanim",
+  storageBucket: "ekip-donanim.firebasestorage.app",
+  messagingSenderId: "1073029846962",
+  appId: "1:1073029846962:web:8a5d65d054e4ec0ac2f6ab"
+};
+
+initializeApp(firebaseConfig);
+const db = getDatabase();
+
+const ekipInput = document.getElementById("ekipInput");
+const alan = document.getElementById("donanimAlan");
+const onay = document.getElementById("onayEkran");
+let ekipPath = null;
+
+function bugun() { return new Date().toISOString().split("T")[0]; }
+function kilitle(v) { alan.classList.toggle("disabled", v); }
+
+kilitle(true);
+
+/* ekip input */
+ekipInput.addEventListener("input", () => {
+  const ekip = ekipInput.value.trim().toUpperCase();
+  if (!ekip) { kilitle(true); return; }
+
+  ekipInput.value = ekip;
+  kilitle(false);
+  ekipPath = `/donanimDurumu/${bugun()}/${ekip}`;
+
+  onValue(ref(db, ekipPath), snap => {
+    const d = snap.val() || {};
+    document.querySelectorAll("input[type=checkbox]").forEach(cb => {
+      const k = cb.dataset.key;
+      const s = document.querySelector(`[data-serial="${k}"]`);
+      cb.checked = !!d[k]?.aktif;
+      if (s) { s.value = d[k]?.seri || ""; s.disabled = !cb.checked; }
+    });
+  });
+});
+
+/* firebase yaz */
+function yaz() {
+  if (!ekipPath) return;
+  const o = {};
+  document.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    const k = cb.dataset.key;
+    const s = document.querySelector(`[data-serial="${k}"]`);
+    o[k] = { aktif: cb.checked, seri: cb.checked ? (s?.value || "") : "" };
+  });
+  fetch(firebaseConfig.databaseURL + ekipPath + ".json", {
+    method: "PUT",
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(o)
+  });
+}
+
+/* checkbox-seri input kontrol */
+document.querySelectorAll("input[type=checkbox]").forEach(cb => {
+  cb.addEventListener("change", () => {
+    const s = document.querySelector(`[data-serial="${cb.dataset.key}"]`);
+    if (s) { s.disabled = !cb.checked; if (!cb.checked) s.value = ""; }
+    yaz();
+  });
+});
+
+/* seri input değişimi */
+document.querySelectorAll(".seri-input").forEach(i => i.addEventListener("input", yaz));
+
+/* sahte kaydet */
+document.getElementById("kaydetBtn").onclick = () => {
+  if (!ekipInput.value.trim()) return alert("Ekip kodu giriniz");
+  if (![...document.querySelectorAll("input[type=checkbox]")].some(x => x.checked))
+    return alert("En az bir alan seçiniz");
+
+  onay.style.display = "flex";
+  setTimeout(() => onay.style.display = "none", 1500);
+};
+</script>
+
+</body>
+</html>
