@@ -23,11 +23,10 @@ body {
   background:#fff;
   border-radius:14px;
   width:100%;
-  max-width:480px;  /* tüm ekranlarda taşmayı önler */
+  max-width:480px;
   box-shadow:0 6px 18px rgba(0,0,0,.12);
   overflow:hidden;
 }
-
 
 .kart-baslik {
   background:linear-gradient(135deg,var(--kirmizi),var(--mavi));
@@ -51,9 +50,8 @@ body {
   border-radius:10px;
   border:1px solid #ccc;
   font-size:16px;
-  box-sizing: border-box; /* önemli: padding ve border dahil */
+  box-sizing:border-box;
 }
-
 
 #donanimAlan {
   display:flex;
@@ -94,7 +92,6 @@ body {
   width:100%;
 }
 
-/* ONAY */
 #onayEkran {
   display:none;
   position:fixed;
@@ -190,7 +187,6 @@ body {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-/* 🔹 Firebase Config */
 const firebaseConfig = {
   apiKey: "AIzaSyCO_T8tpzN3YIuPxptuT_E1MdQJigvMpqI",
   authDomain: "ekip-donanim.firebaseapp.com",
@@ -208,18 +204,29 @@ const ekipInput = document.getElementById("ekipInput");
 const alan = document.getElementById("donanimAlan");
 const onay = document.getElementById("onayEkran");
 let ekipPath = null;
+let duzeltildi = false;
 
 function bugun() { return new Date().toISOString().split("T")[0]; }
 function kilitle(v) { alan.classList.toggle("disabled", v); }
 
 kilitle(true);
 
-/* ekip input */
-ekipInput.addEventListener("input", () => {
-  const ekip = ekipInput.value.trim().toUpperCase();
-  if (!ekip) { kilitle(true); return; }
+/* 🔴 SADECE BU KISIM DÜZELTİLDİ */
+ekipInput.addEventListener("blur", () => {
+  let ekip = ekipInput.value.replace(/\s+/g, ""); // boşlukları kaldır
 
-  ekipInput.value = ekip;
+  if (!ekip) {
+    kilitle(true);
+    ekipPath = null;
+    return;
+  }
+
+  // 85 ile başlıyorsa hiç karışma
+  if (!ekip.startsWith("85")) {
+    ekip = "85" + ekip; // başına bir kez ekle
+  }
+
+  ekipInput.value = ekip; // input güncelle
   kilitle(false);
   ekipPath = `/donanimDurumu/${bugun()}/${ekip}`;
 
@@ -234,7 +241,8 @@ ekipInput.addEventListener("input", () => {
   });
 });
 
-/* firebase yaz */
+
+/* DİĞER KODLAR AYNI */
 function yaz() {
   if (!ekipPath) return;
   const o = {};
@@ -250,7 +258,6 @@ function yaz() {
   });
 }
 
-/* checkbox-seri input kontrol */
 document.querySelectorAll("input[type=checkbox]").forEach(cb => {
   cb.addEventListener("change", () => {
     const s = document.querySelector(`[data-serial="${cb.dataset.key}"]`);
@@ -259,10 +266,10 @@ document.querySelectorAll("input[type=checkbox]").forEach(cb => {
   });
 });
 
-/* seri input değişimi */
-document.querySelectorAll(".seri-input").forEach(i => i.addEventListener("input", yaz));
+document.querySelectorAll(".seri-input").forEach(i =>
+  i.addEventListener("input", yaz)
+);
 
-/* sahte kaydet */
 document.getElementById("kaydetBtn").onclick = () => {
   if (!ekipInput.value.trim()) return alert("Ekip kodu giriniz");
   if (![...document.querySelectorAll("input[type=checkbox]")].some(x => x.checked))
